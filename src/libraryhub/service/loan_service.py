@@ -32,6 +32,7 @@ def count_active_loans(conn: sqlite3.Connection, member_id: int) -> int:
     ).fetchone()[0]
 
 
+# 날짜를 인자로 주입하면 동일한 대출·반납 기한 경계를 재현할 수 있다. 입력이 없을 때만 시스템 날짜를 사용한다.
 def borrow(conn: sqlite3.Connection, member_id: int, book_id: int,
            today: Optional[date] = None) -> Loan:
     """도서를 대출한다. (FR-006 ~ FR-009, FR-015, FR-018)
@@ -81,6 +82,7 @@ def borrow(conn: sqlite3.Connection, member_id: int, book_id: int,
         updated = conn.execute(
             "UPDATE books SET available_copies = available_copies - 1"
             " WHERE id = ? AND available_copies > 0", (book_id,)).rowcount
+        # 대출 행을 이미 삽입했더라도 재고 차감 실패 시 예외로 with 블록을 나간다. 앞선 삽입도 함께 롤백된다.
         if updated == 0:
             raise RuleViolationError("재고 차감에 실패했습니다.")
         # 예약해 두었던 책을 빌린 것이므로 예약을 이행 완료 처리
@@ -110,6 +112,7 @@ def return_book(conn: sqlite3.Connection, loan_id: int,
         conn.execute(
             "UPDATE books SET available_copies = available_copies + 1 WHERE id = ?",
             (loan.book_id,))
+        # 연체료를 조회 시점에 다시 계산해 저장하지 않는다. 반납 트랜잭션에서 그 시점의 일수와 금액으로 1건을 확정한다.
         if overdue_days > 0:  # 0일이면 연체가 아니므로 연체료 행을 만들지 않는다.
             fine = fine_service.create_fine(conn, loan_id, loan.member_id,
                                             overdue_days, today)

@@ -94,6 +94,7 @@ def run(args: argparse.Namespace) -> None:
     반환값: 없음 (결과는 표준출력).
     예외: LibraryError - 업무 규칙 위반 (main() 이 잡아서 처리).
     """
+    # 이 호출에서 사용할 날짜를 한 번 결정해 서비스에 넘긴다. 명령 하나에서 서로 다른 시각을 조회하는 대신 같은 기준일을 유지한다.
     today = policy.parse_date(args.today) if args.today else date.today()
     conn = connect(args.db)
     try:

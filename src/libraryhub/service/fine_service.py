@@ -21,6 +21,7 @@ def create_fine(conn: sqlite3.Connection, loan_id: int, member_id: int,
     인자: conn, loan_id, member_id, overdue_days(1 이상), today(발생일).
     반환값: 생성된 Fine.
     """
+    # 요율은 정책 모듈에서 계산하되 발생 금액은 레코드로 저장한다. 정책이 나중에 바뀌어도 이미 확정된 미납 합계는 같은 값이다.
     amount = policy.calc_fine(overdue_days)
     cur = conn.execute(
         "INSERT INTO fines (loan_id, member_id, overdue_days, amount, paid, created_at)"

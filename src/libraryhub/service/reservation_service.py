@@ -23,6 +23,7 @@ def free_copies_for(conn: sqlite3.Connection, book_id: int, member_id: int) -> i
     이유: READY 예약자의 책을 다른 사람이 가로채면 예약의 의미가 없어지기 때문이다.
     """
     book = book_service.get_book(conn, book_id)
+    # 실물 재고에는 예약자 몫도 들어 있다. 이 회원 자신의 READY 예약은 대출 가능 수량에서 빼지 않는다.
     ready_others = conn.execute(
         "SELECT COUNT(*) FROM reservations"
         " WHERE book_id = ? AND status = 'READY' AND member_id != ?",
@@ -101,6 +102,7 @@ def cancel(conn: sqlite3.Connection, reservation_id: int) -> Reservation:
     return get_reservation(conn, reservation_id)
 
 
+# 반납 또는 준비 완료 예약 취소가 한 권을 풀었을 때 호출한다. 대기열의 가장 오래된 건 하나를 READY로 옮긴다.
 def promote_next(conn: sqlite3.Connection, book_id: int) -> Optional[Reservation]:
     """대기 1순위 예약을 READY 로 승격한다. (트랜잭션은 호출자가 관리) (FR-017)
 
@@ -127,6 +129,7 @@ def promote_next(conn: sqlite3.Connection, book_id: int) -> Optional[Reservation
     return get_reservation(conn, row["id"])
 
 
+# 대출과 예약 완료를 따로 커밋하지 않는다. 호출하는 대출 트랜잭션에 함께 들어가 재고 차감 실패 시 예약도 돌아간다.
 def fulfill(conn: sqlite3.Connection, member_id: int, book_id: int) -> None:
     """회원이 책을 빌렸을 때 그 회원의 살아있는 예약을 FULFILLED 로 닫는다. (FR-018)
 

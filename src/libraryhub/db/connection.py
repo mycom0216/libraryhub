@@ -40,6 +40,7 @@ def connect(db_path: str = ":memory:") -> sqlite3.Connection:
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     # SQLite 는 기본적으로 외래키 검사를 끄고 있으므로 명시적으로 켠다.
+    # 외래 키 설정은 데이터베이스 파일의 전역 속성이 아니라 열린 연결마다 적용되는 옵션이다. 새 연결을 만들 때마다 켠다.
     conn.execute("PRAGMA foreign_keys = ON")
     init_schema(conn)
     return conn

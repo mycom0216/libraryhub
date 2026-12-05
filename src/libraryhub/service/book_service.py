@@ -78,6 +78,7 @@ def search_books(conn: sqlite3.Connection, keyword: str = "",
     if category:
         sql += " AND category = ?"
         params.append(category)
+    # 검색에서는 전체 실물 재고가 남은 책을 보여 준다. 회원별로 실제 빌릴 수 있는지는 예약 몫을 반영하는 대출 서비스에서 다시 결정한다.
     if only_available:
         sql += " AND available_copies > 0"
     sql += " ORDER BY title, id"
