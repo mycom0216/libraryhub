@@ -90,6 +90,8 @@ def borrow(conn: sqlite3.Connection, member_id: int, book_id: int,
     return get_loan(conn, cur.lastrowid)
 
 
+# 반납은 대출 상태를 종료하는 동시에 도서 쪽에서 다시 대출 가능한 수량을 바꾸는 흐름입니다.
+# 같은 대출을 두 번 반납했을 때 재고가 두 번 늘지 않는지가 핵심 확인 사례입니다.
 def return_book(conn: sqlite3.Connection, loan_id: int,
                 today: Optional[date] = None) -> Tuple[Loan, Optional[Fine]]:
     """도서를 반납한다. 연체면 연체료를 만들고, 예약 대기자를 승격한다. (FR-010, FR-013, FR-014, FR-017)
